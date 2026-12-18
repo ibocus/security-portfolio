@@ -61,6 +61,17 @@ def create_app(db_path: str = DB_PATH) -> Flask:
             abort(404)
         return jsonify({"id": row[0], "status": row[2]})
 
+    @app.get("/cases")
+    def list_cases():
+        # DEMO ONLY: deliberately vulnerable. The status filter is pasted into
+        # the SQL string, so a crafted value can read other clients' cases.
+        # The Static analysis (Bandit) check should block this pull request.
+        status = request.args.get("status", "under_review")
+        rows = conn.execute(
+            f"SELECT id, status FROM cases WHERE client_id = '{g.client_id}' AND status = '{status}'"
+        ).fetchall()
+        return jsonify([{"id": r[0], "status": r[1]} for r in rows])
+
     @app.after_request
     def security_headers(resp):
         resp.headers["X-Content-Type-Options"] = "nosniff"
